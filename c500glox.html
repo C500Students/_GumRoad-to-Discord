@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GLOX × C500 — Post-Purchase Onboarding Pass</title>
+  <style>
+    :root {
+      --bg-void: #0e1110;
+      --bg-card: #151a18;
+      --bg-panel: #1b221f;
+      --bg-chip: #222b27;
+      --border-dim: #2b3631;
+      --border-hi: #475950;
+      --sage-core: #5b7065;
+      --sage-bright: #8ea89a;
+      --sand-ink: #e4e7e2;
+      --muted-ink: #97a39c;
+      --amber-accent: #c9a66b;
+      --ok-accent: #7fb293;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--sand-ink);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .viewport-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      max-height: 920px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(91, 112, 101, 0.16), transparent 48%),
+        var(--bg-card);
+      border-left: 1px solid var(--border-dim);
+      border-right: 1px solid var(--border-dim);
+    }
+
+    /* Top Telemetry Strip */
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted-ink);
+      flex-shrink: 0;
+    }
+
+    .telemetry-bar .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok-accent);
+      margin-right: 5px;
+    }
+
+    .telemetry-bar strong {
+      color: var(--sand-ink);
+      font-weight: 600;
+    }
+
+    /* Hero Ticket Card */
+    .ticket-hero {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .ticket-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber-accent);
+    }
+
+    .ticket-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--sand-ink);
+    }
+
+    .ticket-sub {
+      font-size: 11.5px;
+      color: var(--muted-ink);
+      line-height: 1.25;
+    }
+
+    .badge-svg {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+    }
+
+    /* Step Cards */
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .step-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--sage-bright);
+      background: var(--bg-chip);
+      border: 1px solid var(--border-dim);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .step-role-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ok-accent);
+    }
+
+    .step-desc {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--sand-ink);
+    }
+
+    .step-desc span {
+      color: var(--muted-ink);
+    }
+
+    /* Tap-to-Copy Chips */
+    .copy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-void);
+      border: 1px dashed var(--border-hi);
+      border-radius: 5px;
+      padding: 5px 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .copy-row:active {
+      border-color: var(--sage-bright);
+      background: var(--bg-chip);
+    }
+
+    .copy-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--sage-bright);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--sage-core);
+      color: var(--sand-ink);
+      flex-shrink: 0;
+    }
+
+    /* MST Schedule Grid */
+    .sched-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sched-cell {
+      background: var(--bg-void);
+      border: 1px solid var(--border-dim);
+      border-radius: 5px;
+      padding: 6px 7px;
+    }
+
+    .sched-day {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--amber-accent);
+      font-weight: 700;
+    }
+
+    .sched-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--sand-ink);
+      margin-top: 1px;
+    }
+
+    .sched-topic {
+      font-size: 10.5px;
+      color: var(--muted-ink);
+      margin-top: 1px;
+    }
+
+    /* Primary CTA & Footer */
+    .cta-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cta-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--sage-core);
+      border: 1px solid var(--sage-bright);
+      border-radius: 7px;
+      color: var(--sand-ink);
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      letter-spacing: 0.01em;
+    }
+
+    .cta-primary:active {
+      filter: brightness(1.1);
+    }
+
+    .sub-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted-ink);
+      padding: 0 2px;
+    }
+
+    .sub-links a {
+      color: var(--sage-bright);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="viewport-shell" role="main">
+    <!-- Live America/Phoenix MST & Daylight Telemetry -->
+    <header class="telemetry-bar">
+      <div><span class="live-dot"></span><strong id="phx-clock">10:00 AM MST</strong></div>
+      <div>SUNLIGHT: <strong id="sun-mins">--m</strong></div>
+    </header>
+
+    <!-- Gumroad x C500 Receipt Pass -->
+    <section class="ticket-hero">
+      <div class="ticket-meta">
+        <span class="eyebrow">Ejected Media · Gumroad Pass</span>
+        <h1 class="ticket-title">Glox: Topic Reader</h1>
+        <p class="ticket-sub">Single-file HTML P2P eZine unlocked. Claim your Classroom 500 Discord seat below.</p>
+      </div>
+      <!-- Vector Stamp Emblem -->
+      <svg class="badge-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="C500 Glox Stamp">
+        <rect x="2" y="2" width="60" height="60" rx="10" fill="#1b221f" stroke="#5b7065" stroke-width="2"/>
+        <rect x="7" y="7" width="50" height="50" rx="6" stroke="#475950" stroke-dasharray="3 2"/>
+        <circle cx="32" cy="25" r="10" fill="#222b27" stroke="#8ea89a" stroke-width="1.75"/>
+        <path d="M28 25L31 28L37 22" stroke="#7fb293" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="32" y="45" text-anchor="middle" fill="#e4e7e2" font-family="monospace" font-size="8.5" font-weight="bold">C500</text>
+        <text x="32" y="53" text-anchor="middle" fill="#c9a66b" font-family="monospace" font-size="6.5">GLOX-P2P</text>
+      </svg>
+    </section>
+
+    <!-- 3-Step Discord Activation -->
+    <section class="steps-stack">
+      <div class="step-box">
+        <div class="step-head">
+          <span class="step-num">STEP 01 · VERIFY</span>
+          <span class="step-role-tag">Unlocks @C500 Reader</span>
+        </div>
+        <p class="step-desc">
+          Open <strong>#start-here</strong> in Discord and tap <strong>Verify Gumroad / Patreon</strong> using your Gumroad checkout email or order ID.
+        </p>
+        <div class="copy-row" data-copy="Glox-Reader" onclick="copyText(this)">
+          <span class="copy-code">SKU: Glox-Reader ($5.99 / $5 mo)</span>
+          <span class="copy-pill">COPY SKU</span>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-head">
+          <span class="step-num">STEP 02 · HW PACKAGE</span>
+          <span class="step-role-tag">#hw-package</span>
+        </div>
+        <p class="step-desc">
+          Pull your <strong>quest_terminal.html</strong> manifest and starter repos from <span>github.com/C500Students</span>:
+        </p>
+        <div class="copy-row" data-copy="/c500-hw-status" onclick="copyText(this)">
+          <span class="copy-code">/c500-hw-status</span>
+          <span class="copy-pill">COPY CMD</span>
+        </div>
+      </div>
+
+      <div class="step-box">
+        <div class="step-head">
+          <span class="step-num">STEP 03 · LIVE SCHEDULE</span>
+          <span class="step-role-tag">America/Phoenix · MST</span>
+        </div>
+        <div class="sched-grid">
+          <div class="sched-cell">
+            <div class="sched-day">MON / WED / FRI</div>
+            <div class="sched-time">10:00 AM MST</div>
+            <div class="sched-topic">CSS Layout &amp; Rust CLI</div>
+          </div>
+          <div class="sched-cell">
+            <div class="sched-day">TUE / THU</div>
+            <div class="sched-time">10:00 AM MST</div>
+            <div class="sched-topic">Study Hall &amp; Drops</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Footer -->
+    <footer class="cta-group">
+      <a class="cta-primary" href="https://discord.com/channels/@me" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#e4e7e2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Enter Classroom 500 Discord (#start-here)
+      </a>
+      <div class="sub-links">
+        <a href="https://github.com/C500Students" target="_blank" rel="noopener noreferrer">github.com/C500Students</a>
+        <span>localSq Research · 2learn.digital</span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    function copyText(el) {
+      const value = el.getAttribute("data-copy") || "";
+      const pill = el.querySelector(".copy-pill");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).catch(() => {});
+      }
+      if (pill) {
+        const orig = pill.textContent;
+        pill.textContent = "COPIED";
+        setTimeout(() => { pill.textContent = orig; }, 1200);
+      }
+    }
+
+    function updatePhoenixTelemetry() {
+      const now = new Date();
+      // 12-hour America/Phoenix MST clock
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Phoenix",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      });
+      const clockEl = document.getElementById("phx-clock");
+      if (clockEl) {
+        clockEl.textContent = fmt.format(now) + " MST";
+      }
+
+      // Approximate minutes until Phoenix sundown (~5:22 PM MST in early Dec)
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Phoenix",
+        hour: "numeric",
+        minute: "numeric",
+        hour12: false
+      }).formatToParts(now);
+
+      let h = 0, m = 0;
+      for (const p of parts) {
+        if (p.type === "hour") h = parseInt(p.value, 10);
+        if (p.type === "minute") m = parseInt(p.value, 10);
+      }
+      const nowMins = h * 60 + m;
+      const sunsetMins = 17 * 60 + 22; // 5:22 PM MST
+      const rem = Math.max(0, sunsetMins - nowMins);
+      const sunEl = document.getElementById("sun-mins");
+      if (sunEl) {
+        sunEl.textContent = rem > 0 ? rem + "m left" : "After dusk";
+      }
+    }
+
+    updatePhoenixTelemetry();
+    setInterval(updatePhoenixTelemetry, 30000);
+  </script>
+</body>
+</html>
